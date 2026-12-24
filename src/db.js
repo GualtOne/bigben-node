@@ -1,24 +1,35 @@
-const sql = require('mssql');
+const sql = require('mssql/msnodesqlv8');
 require('dotenv').config();
 
 const config = {
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  server: process.env.DB_SERVER,
-  database: process.env.DB_DATABASE,
-  port: Number(process.env.DB_PORT || 1433),
+  server: process.env.DB_SERVER || 'localhost',
+  database: process.env.DB_DATABASE || 'BigBenDB',
+  driver: 'msnodesqlv8',
   options: {
-    encrypt: process.env.DB_ENCRYPT === 'true',
-    trustServerCertificate: process.env.DB_TRUST_SERVER_CERT === 'true',
+    trustedConnection: true,
+    encrypt: false,
+    trustServerCertificate: true,
+    enableArithAbort: true,
   },
-  pool: {
-    max: 10,
-    min: 0,
-    idleTimeoutMillis: 30000,
-  },
+  pool: { max: 10, min: 0, idleTimeoutMillis: 30000 },
 };
-
-let poolPromise = null;
+poolPromise = new sql.ConnectionPool(config)
+  .connect()
+  .then((pool) => {
+    console.log('[db] MSSQL connected');
+    pool.on('error', (e) => {
+      console.error('[db] pool error:', e && e.message, e && e.code, e);
+    });
+    return pool;
+  })
+  .catch((err) => {
+    poolPromise = null;
+    console.error('[db] connection error full:', err);
+    console.error('[db] connection error message:', err && err.message);
+    console.error('[db] connection error code:', err && err.code);
+    console.error('[db] connection error original:', err && err.originalError);
+    throw err;
+  });
 
 function getPool() {
   if (!poolPromise) {

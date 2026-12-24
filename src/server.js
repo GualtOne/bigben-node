@@ -19,6 +19,12 @@ app.use('/api/v1/enrollments', require('./routes/enrollments'));
 app.use('/api/v1/payments', require('./routes/payments'));
 app.use('/api/v1/reports', require('./routes/reports'));
 
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./swagger');
+
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.get('/openapi.json', (req, res) => res.json(swaggerSpec));
+
 app.use(notFound);
 app.use(errorHandler);
 
